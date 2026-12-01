@@ -534,7 +534,11 @@ table.cond tr.today > td { background: var(--cod-soft); }
   function bigOf(r) { return (r.fish || []).reduce((b, f) => !b || f.oz > b.oz ? f : b, null); }
 
   // ---------- scoring ----------
-  function matchesSorted() { return [...data.matches].sort((a, b) => a.no - b.no); }
+  // Standalone competitions (listed in the season file) show on Matches but are left out of every season total
+  const standalone = m => (data.standalone || []).includes(m.no);
+  function allMatchesSorted() { return [...data.matches].sort((a, b) => a.no - b.no); }
+  function matchesSorted() { return allMatchesSorted().filter(m => !standalone(m)); }
+  const nextSeasonMatch = no => { let x = no + 1; while ((data.standalone || []).includes(x)) x++; return x; };
   function standings() {
     const ms = matchesSorted();
     const names = new Set(); ms.forEach(m => Object.keys(m.sheet || m.results).forEach(n => names.add(n)));
@@ -792,7 +796,7 @@ table.cond tr.today > td { background: var(--cod-soft); }
     const first = rounds[0].ties.length, total = Math.max(1, Math.ceil(Math.log2(first * 2)));
     const W = 168, H = 56, ARROW = 46, PITCH = 66, TOP = 52, FW = 196, FH = 64;
     const colH = TOP + first * PITCH;
-    const matchOf = r => rounds[r] ? rounds[r].match : rounds[0].match + r;
+    const matchOf = r => { if (rounds[r]) return rounds[r].match; let no = rounds[0].match; for (let i = 0; i < r; i++) no = rounds[i + 1] ? rounds[i + 1].match : nextSeasonMatch(no); return no; };
     const when = r => { const f = (data.fixtures || []).find(x => x.no === matchOf(r)); return "Match " + matchOf(r) + (f && f.date ? " · " + new Date(f.date + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""); };
     const row = (name, bag, d, f) => {
       if (!name) return `<div class="kc-row tbd">To be drawn</div>`;
@@ -846,7 +850,7 @@ table.cond tr.today > td { background: var(--cod-soft); }
     const prize = p => (ko.prizes || []).find(x => x.place === p);
     const left = last < 0 ? 0 : lastDone ? decided[last].length : rounds[last].ties.reduce((s, t) => s + (t.b ? 2 : 1), 0);
     const unknown = [...new Set(rounds.flatMap(r => r.ties.flatMap(t => [t.a, t.b]).filter(Boolean)))].filter(x => !known.has(real(x)));
-    const nextMatch = last >= 0 ? rounds[last].match + 1 : null;
+    const nextMatch = last >= 0 ? nextSeasonMatch(rounds[last].match) : null;
     const when = no => { const f = fixture(no); return "Match " + no + (f && f.date ? ", " + fmtDate(f.date) : ""); };
     const side = (name, bag, d, mine) => `<div class="ko-side${d.winner === name ? " won" : d.winner ? " out" : ""}">
         <span class="ko-name"><button class="linkbtn" data-angler="${esc(real(name))}">${esc(name)}</button>${real(name) !== name ? ` <span class="meta">(${esc(real(name))})</span>` : ""}${stars(real(name))}${!known.has(real(name)) ? ` <span class="chip" title="Not on the anglers list yet, so their weight can't be found">check name</span>` : ""}</span>
@@ -869,7 +873,7 @@ table.cond tr.today > td { background: var(--cod-soft); }
   }
 
   function renderMatches() {
-    const ms = matchesSorted().reverse();
+    const ms = allMatchesSorted().reverse();
     const m = openMatch != null ? data.matches.find(x => x.no === openMatch) : null;
     return `
       <section class="view">
@@ -881,7 +885,7 @@ table.cond tr.today > td { background: var(--cod-soft); }
           const pl = placeOf(x), checks = matchChecks(x).filter(c => c.w);
           const big = x.sheet ? Object.entries(x.sheet).flatMap(([n, r]) => (r.fish || []).map(f => ({ ...f, name: n }))).sort((a, b) => b.oz - a.oz) : [];
           return `<button class="mcard" data-match="${x.no}" aria-pressed="${x.no === openMatch}">
-            <h3>Match ${x.no} <small class="num">${pl.length} fished${x.sheet ? " · " + pl.filter(r => r.row.bag > 0).length + " weighed in" : ""}</small></h3>
+            <h3>Match ${x.no}${standalone(x) ? ' <span class="chip info">Standalone</span>' : ""} <small class="num">${pl.length} fished${x.sheet ? " · " + pl.filter(r => r.row.bag > 0).length + " weighed in" : ""}</small></h3>
             ${x.date || x.venue ? `<div class="meta">${esc([fmtDate(x.date), x.venue].filter(Boolean).join(" · "))}</div>` : ""}
             <ol class="podium">${pl.slice(0, 3).map(r => `<li><span>${tier(r.place) ? `<span class="mdot ${tier(r.place)}" aria-hidden="true"></span>` : ""}${esc(r.name)}${stars(r.name)}</span><span class="num">${r.row ? lbOz(r.row.bag) : r.pts}</span></li>`).join("")}</ol>
             ${big.length ? `<div class="meta">Biggest fish: ${lbOz(big[0].oz)}, ${esc(andList(big.filter(f => f.oz === big[0].oz).map(f => f.name)))}</div>` : ""}
@@ -926,6 +930,7 @@ table.cond tr.today > td { background: var(--cod-soft); }
     return `<div class="panel" id="match-panel">
       <div class="sec-head"><div><h3>Match ${m.no}</h3><p class="sub">${esc([fmtDate(m.date), m.venue].filter(Boolean).join(" · ") || "Date and venue not recorded yet")}${m.sheet ? " · " + pl.length + " fished, " + pl.filter(r => r.row.bag > 0).length + " weighed in" : ""}</p></div>
       <button class="btn" data-close>Close</button></div>
+      ${standalone(m) ? `<div class="note">Standalone competition. These results don’t count towards the season’s points, weights, Cod Challenge or records.</div>` : ""}
       ${notes.length ? `<div class="note"><b>Notes from the match sheet</b><ul>${notes.map(c => `<li>${esc(c.t)}</li>`).join("")}</ul></div>` : ""}
       ${chips.length ? `<div class="chips">${chips.map(c => `<span class="chip${c.w ? "" : " info"}">${esc(c.t)}</span>`).join("")}</div>` : ""}
       ${m.sheet ? `
@@ -953,6 +958,17 @@ table.cond tr.today > td { background: var(--cod-soft); }
     const avg = fishedPts.length ? (fishedPts.reduce((a, b) => a + b, 0) / fishedPts.length).toFixed(1) : "–";
     const podiums = ms.filter(m => { const p = placeOf(m).find(x => x.name === r.name); return p && p.pts > 1 && p.place <= 3; }).length;
     const dupes = lookalikes(rows.map(x => x.name)).filter(p => p.includes(r.name));
+    // The angler's own record covers every match they fished, standalone competitions included
+    const allMs = allMatchesSorted(), extra = allMs.length > ms.length;
+    const rec = { fished: 0, weight: 0, best: 0, big: null };
+    allMs.forEach(m => {
+      const row = (m.sheet || {})[r.name];
+      if (!(m.sheet ? row : m.results[r.name])) return;
+      rec.fished++;
+      if (!row) return;
+      rec.weight += row.bag || 0; rec.best = Math.max(rec.best, row.bag || 0);
+      const b = bigOf(row); if (b && (!rec.big || b.oz > rec.big.oz)) rec.big = b;
+    });
     return `
       <section class="view">
         <div class="sec-head"><div><h2>Anglers</h2><p class="sub">Season record for every angler who has fished a club match.</p></div></div>
@@ -966,15 +982,16 @@ table.cond tr.today > td { background: var(--cod-soft); }
             ${dupes.length ? `<div class="note">${dupes.map(([a, b]) => `${esc(a)} and ${esc(b)} might be the same person.`).join(" ")} Check with the match secretary before merging their points.</div>` : ""}
             <div class="prof-stats">
               <div><div class="v num">${r.total}</div><div class="k">Points</div></div>
-              <div><div class="v num">${r.fished}/${ms.length}</div><div class="k">Matches fished</div></div>
+              <div><div class="v num">${rec.fished}/${allMs.length}</div><div class="k">Matches fished</div></div>
               <div><div class="v num">${r.wins}</div><div class="k">Wins</div></div>
               ${weighed() ? `
-              <div><div class="v num">${lbOz(r.weight)}</div><div class="k">Total weight</div></div>
-              <div><div class="v num">${lbOz(r.best)}</div><div class="k">Best bag</div></div>
-              <div><div class="v num">${r.big ? lbOz(r.big.oz) : "–"}</div><div class="k">Biggest fish${r.big && r.big.species ? " (" + esc(fishName(r.big)) + ")" : ""}</div></div>` : `
+              <div><div class="v num">${lbOz(rec.weight)}</div><div class="k">Total weight</div></div>
+              <div><div class="v num">${lbOz(rec.best)}</div><div class="k">Best bag</div></div>
+              <div><div class="v num">${rec.big ? lbOz(rec.big.oz) : "–"}</div><div class="k">Biggest fish${rec.big && rec.big.species ? " (" + esc(fishName(rec.big)) + ")" : ""}</div></div>` : `
               <div><div class="v num">${podiums}</div><div class="k">Top 3 finishes</div></div>
               <div><div class="v num">${avg}</div><div class="k">Avg per match</div></div>`}
             </div>
+            ${extra ? `<p class="sub">Matches fished, weights and biggest fish include standalone competitions (match ${allMs.filter(standalone).map(m => m.no).join(", ")}). Points and wins are for the season only.</p>` : ""}
             <div class="chart">${chart(r, ms)}</div>
           </div>
         </div>

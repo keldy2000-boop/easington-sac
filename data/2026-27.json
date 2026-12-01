@@ -299,7 +299,7 @@
    "signIn": "07:00",
    "start": "10:00",
    "end": "16:00",
-   "notes": "Charity match – more details in the coming weeks"
+   "notes": "Charity match – more details in the coming weeks. Standalone competition, doesn’t count towards the season"
   }
  ],
  "knockout": {
@@ -391,5 +391,8 @@
     "amount": 60
    }
   ]
- }
+ },
+ "standalone": [
+  6
+ ]
 }

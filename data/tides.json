@@ -2,28 +2,8 @@
  "station": "Bridlington",
  "stationId": "0181",
  "source": "UK Hydrographic Office (Admiralty)",
- "fetched": "2026-12-07T13:31:14.627Z",
+ "fetched": "2026-12-08T14:29:24.606Z",
  "events": [
-  {
-   "type": "HW",
-   "time": "2026-12-07T03:06:23Z",
-   "height": 5.4
-  },
-  {
-   "type": "LW",
-   "time": "2026-12-07T09:21:04Z",
-   "height": 1.7
-  },
-  {
-   "type": "HW",
-   "time": "2026-12-07T15:28:45Z",
-   "height": 5.4
-  },
-  {
-   "type": "LW",
-   "time": "2026-12-07T21:41:20Z",
-   "height": 1.7
-  },
   {
    "type": "HW",
    "time": "2026-12-08T03:47:13Z",
@@ -138,6 +118,26 @@
    "type": "HW",
    "time": "2026-12-13T18:49:01Z",
    "height": 5.5
+  },
+  {
+   "type": "LW",
+   "time": "2026-12-14T01:21:37Z",
+   "height": 1.7
+  },
+  {
+   "type": "HW",
+   "time": "2026-12-14T07:31:06Z",
+   "height": 5.1
+  },
+  {
+   "type": "LW",
+   "time": "2026-12-14T13:27:32Z",
+   "height": 2.1
+  },
+  {
+   "type": "HW",
+   "time": "2026-12-14T19:32:08Z",
+   "height": 5.3
   }
  ]
 }

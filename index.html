@@ -512,6 +512,13 @@ table.cond tr.today > td { background: var(--cod-soft); }
     d.matches.forEach(m => {
       if (d.scoring !== "weights") return;
       m.sheet = m.results;
+      // The cod weight on the sheet is the angler's heaviest cod, so it counts as a fish
+      // for biggest fish (unless the same cod is already down as their biggest fish)
+      Object.values(m.sheet).forEach(r => {
+        if (!r.cod || !(r.cod.oz > 0)) return;
+        r.fish = r.fish || [];
+        if (!r.fish.some(f => /cod/i.test(f.species) && f.oz === r.cod.oz)) r.fish.push({ species: "Cod", oz: r.cod.oz });
+      });
       const entrants = d.silverware ? new Set(d.silverware.entrants) : null;
       const scores = n => !entrants || entrants.has(n);
       const ranked = Object.entries(m.sheet).filter(([n, r]) => r.bag > 0 && scores(n)).sort((a, b) => b[1].bag - a[1].bag);
@@ -716,31 +723,33 @@ table.cond tr.today > td { background: var(--cod-soft); }
     const codBy = {};
     matchesSorted().forEach(m => Object.entries(m.sheet || {}).forEach(([n, r]) => {
       if (!r.cod || !r.cod.count) return;
-      const c = codBy[n] = codBy[n] || { count: 0, total: 0, matches: [] };
-      c.count += r.cod.count; c.total += r.cod.oz || 0; c.matches.push(m.no);
+      const c = codBy[n] = codBy[n] || { count: 0, matches: [] };
+      c.count += r.cod.count; c.matches.push(m.no);
     }));
     const codCount = Object.values(codBy).reduce((s, c) => s + c.count, 0);
-    const rows = cc.entrants.map(name => ({ name, count: codBy[name] ? codBy[name].count : 0, total: codBy[name] ? codBy[name].total : 0 }))
-      .sort((a, b) => b.count - a.count || b.total - a.total || a.name.localeCompare(b.name));
+    // Won on cod caught alone: entrants with the same count share a place
+    const rows = cc.entrants.map(name => ({ name, count: codBy[name] ? codBy[name].count : 0 }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
     const anyCod = rows.some(r => r.count);
-    rows.forEach((r, i) => { r.pos = r.count ? (i > 0 && rows[i - 1].count === r.count && rows[i - 1].total === r.total ? rows[i - 1].pos : i + 1) : null; });
+    rows.forEach((r, i) => { r.pos = r.count ? (i > 0 && rows[i - 1].count === r.count ? rows[i - 1].pos : i + 1) : null; });
     const outside = Object.entries(codBy).filter(([n]) => !entered.has(n));
+    const leaders = rows.filter(r => r.pos === 1);
     return `
       <section class="view">
         <div class="strip">
-          <div class="stat lead"><div class="k">Cod Challenge leader</div><div class="v">${anyCod ? esc(rows[0].name) : "Still open"}</div><div class="d">${anyCod ? rows[0].count + " cod, " + lbOz(rows[0].total) + " in total" : "No entrant has weighed a cod yet"}</div></div>
+          <div class="stat lead"><div class="k">Cod Challenge leader</div><div class="v">${anyCod ? esc(andList(leaders.map(r => r.name))) : "Still open"}</div><div class="d">${anyCod ? (leaders.length > 1 ? "Joint leaders on " : "") + rows[0].count + " cod" : "No entrant has weighed a cod yet"}</div></div>
           <div class="stat"><div class="k">Entrants</div><div class="v num">${cc.entrants.length}</div><div class="d num">£${cc.fee} entry · £${cc.fee * cc.entrants.length} in the pot</div></div>
           <div class="stat"><div class="k">Cod caught</div><div class="v num">${codCount}</div><div class="d">across ${data.matches.length} match${data.matches.length === 1 ? "" : "es"}</div></div>
         </div>
-        <div class="sec-head"><div><h2>Cod Challenge ${esc(data.season)}</h2><p class="sub">${esc(cc.rule || "")}</p></div></div>
-        ${outside.length ? `<div class="note">${outside.map(([n, c]) => `${esc(n)} caught ${c.count} cod (${lbOz(c.total)}) in match ${c.matches.join(", ")} but isn't on the Cod Challenge entry list, so ${c.count === 1 ? "it doesn't" : "they don't"} count.`).join(" ")}</div>` : ""}
+        <div class="sec-head"><div><h2>Cod Challenge ${esc(data.season)}</h2><p class="sub">Most cod caught over the season wins. Entrants with the same number of cod share the place.</p></div></div>
+        ${outside.length ? `<div class="note">${outside.map(([n, c]) => `${esc(n)} caught ${c.count} cod in match ${c.matches.join(", ")} but isn't on the Cod Challenge entry list, so ${c.count === 1 ? "it doesn't" : "they don't"} count.`).join(" ")}</div>` : ""}
         <div class="tbl-wrap">
           <table>
-            <thead><tr><th class="sticky">Pos</th><th class="sticky2" style="text-align:left">Entrant</th><th>Cod caught</th><th>Total cod weight</th></tr></thead>
+            <thead><tr><th class="sticky">Pos</th><th class="sticky2" style="text-align:left">Entrant</th><th>Cod caught</th></tr></thead>
             <tbody>${rows.map(r => `
               <tr class="${tier(r.pos)}">
-                <td class="pos sticky num">${r.pos ? medal(r.pos, r.pos) : "–"}</td>${nameCell(r.name)}
-                <td class="total num">${r.count || "–"}</td><td class="num">${lbOz(r.total)}</td>
+                <td class="pos sticky num">${r.pos ? medal(r.pos, (rows.filter(o => o.pos === r.pos).length > 1 ? "=" : "") + r.pos) : "–"}</td>${nameCell(r.name)}
+                <td class="total num">${r.count || "–"}</td>
               </tr>`).join("")}</tbody>
           </table>
         </div>
@@ -910,7 +919,7 @@ table.cond tr.today > td { background: var(--cod-soft); }
     const next = nextFixture(), played = new Set(data.matches.map(m => m.no)), today = todayKey();
     return `<div class="sec-head"><div><h2>Fixtures</h2><p class="sub">Sign in at Easington village square. Weigh-in at the White Horse, no later than 1 hour after fishing ends.</p></div></div>
         <div class="tbl-wrap"><table class="fixtures">
-          <thead><tr><th>Match</th><th style="text-align:left">Date</th><th>Sign in</th><th>Fishing</th><th>Back at scales by</th><th style="text-align:left">Notes</th></tr></thead>
+          <thead><tr><th>Match</th><th style="text-align:left">Date</th><th>Sign in</th><th>Fishing</th><th>Back at scales by</th>${fx.some(f => f.highWater) ? "<th>High water</th>" : ""}<th style="text-align:left">Notes</th></tr></thead>
           <tbody>${fx.map(f => {
             const isNext = f === next, past = f.date && f.date < today, d = isNext ? daysTo(f.date) : 0;
             return `<tr class="${isNext ? "next" : past ? "past" : ""}">
@@ -919,6 +928,7 @@ table.cond tr.today > td { background: var(--cod-soft); }
               <td class="num">${esc(f.signIn || "–")}</td>
               <td class="num">${f.start && f.end ? esc(f.start) + "–" + esc(f.end) : "–"}</td>
               <td class="num">${esc(plusHour(f.end) || "–")}</td>
+              ${fx.some(x => x.highWater) ? `<td class="num">${f.highWater ? esc(f.highWater) + (f.tide ? ` <span class="meta">${esc(f.tide)}m</span>` : "") : "–"}</td>` : ""}
               <td class="notes">${past && played.has(f.no) ? `<button class="linkbtn" data-match="${f.no}">See result</button>${f.notes ? " · " : ""}` : ""}${esc(f.notes || "")}</td>
             </tr>`; }).join("")}</tbody>
         </table></div>`;
@@ -1540,7 +1550,9 @@ table.cond tr.today > td { background: var(--cod-soft); }
   // A missing tab makes Google send back the first tab instead, so check it really is the Fixtures tab
   function fixturesFrom(rows) {
     if (!rows.length || !("fishing starts" in rows[0])) return null;
-    return rows.map(r => ({ no: parseInt(r.match, 10), date: sheetDate(r.date), signIn: r["sign in"], start: r["fishing starts"], end: r["fishing ends"], notes: r.notes }))
+    // Sheets drops the leading zero from times it reads as times ("8:00"), so put it back
+    const hhmm = t => String(t || "").replace(/(^|\D)(\d):(\d\d)/g, "$10$2:$3");
+    return rows.map(r => ({ no: parseInt(r.match, 10), date: sheetDate(r.date), signIn: hhmm(r["sign in"]), start: hhmm(r["fishing starts"]), end: hhmm(r["fishing ends"]), notes: (r.notes || "").trim(), highWater: hhmm(r["high water"]), tide: (r.tide || r["tide height"] || "").replace(/m$/i, "") }))
       .filter(f => f.no).sort((a, b) => a.no - b.no);
   }
 

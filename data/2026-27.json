@@ -6,7 +6,7 @@
  "_weights": "All weights are in ounces (16oz = 1lb). Points are worked out from bag weight: 20 for the heaviest bag, 1 less for each place, equal bags share points, 1 point for fishing without weighing in.",
  "codChallenge": {
   "fee": 15,
-  "rule": "Most cod caught over the season wins. Equal counts are split by total cod weight.",
+  "rule": "Most cod caught over the season wins. Entrants with the same number of cod share the place.",
   "entrants": [
    "Rich Winship",
    "Yukka",
@@ -295,11 +295,61 @@
   },
   {
    "no": 6,
-   "date": "",
+   "date": "2026-12-27",
    "signIn": "07:00",
    "start": "10:00",
    "end": "16:00",
-   "notes": "Charity match – more details in the coming weeks. Standalone competition, doesn’t count towards the season"
+   "notes": "Charity match"
+  },
+  {
+   "no": 7,
+   "date": "2027-01-10",
+   "signIn": "",
+   "start": "12:00",
+   "end": "18:00",
+   "notes": "",
+   "highWater": "18:00",
+   "tide": "5.7"
+  },
+  {
+   "no": 8,
+   "date": "2027-01-17",
+   "signIn": "",
+   "start": "08:00",
+   "end": "14:00",
+   "notes": "",
+   "highWater": "11:15",
+   "tide": "4.7"
+  },
+  {
+   "no": 9,
+   "date": "2027-02-07",
+   "signIn": "",
+   "start": "11:30",
+   "end": "17:30",
+   "notes": "",
+   "highWater": "17:10",
+   "tide": "5.7"
+  },
+  {
+   "no": 10,
+   "date": "2027-02-14",
+   "signIn": "06:00–06:15",
+   "start": "07:00",
+   "end": "13:00",
+   "notes": "",
+   "highWater": "09:30",
+   "tide": "4.8"
+  },
+  {
+   "no": 11,
+   "date": "2027-02-28",
+   "signIn": "06:00–06:15",
+   "start": "07:00",
+   "end": "13:00",
+   "notes": "Mystery pairs",
+   "highWater": "09:30",
+   "tide": "4.7"
   }
  ],
  "knockout": {
@@ -375,6 +425,64 @@
      {
       "a": "Paul Huteson",
       "b": "Pat Spicer"
+     }
+    ]
+   },
+   {
+    "match": 5,
+    "ties": [
+     {
+      "a": "Craig Gawthorpe",
+      "b": "Paul Steely"
+     },
+     {
+      "a": "Jordy Critchley",
+      "b": "Steve Gibbson"
+     },
+     {
+      "a": "Paul Copley",
+      "b": "Ray White"
+     },
+     {
+      "a": "Steve Smith",
+      "b": "Mark Botterill"
+     },
+     {
+      "a": "Paul Huteson",
+      "b": "Jim Evans"
+     },
+     {
+      "a": "Rich Winship",
+      "b": "Matt Brown"
+     },
+     {
+      "a": "John Clark",
+      "b": "Mally Douglas"
+     },
+     {
+      "a": "Gordy Blyth",
+      "b": "Louis Watt"
+     }
+    ]
+   },
+   {
+    "match": 7,
+    "ties": [
+     {
+      "a": "Craig Gawthorpe",
+      "b": "Steve Gibbson"
+     },
+     {
+      "a": "Matt Brown",
+      "b": "Ray White"
+     },
+     {
+      "a": "Mark Botterill",
+      "b": "Louis Watt"
+     },
+     {
+      "a": "Jim Evans",
+      "b": "John Clark"
      }
     ]
    }

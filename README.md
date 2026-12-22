@@ -12,7 +12,7 @@ From 2026/27 the results and the list of anglers live in the club's Google Sheet
 
 If the sheet can't be reached, the app falls back to `data/2026-27.json`. Last season (2025/26) is in `data/2025-26.json`.
 
-Only Silverware Challenge entrants score in the Points and Weight tables. The Cod Challenge is won by most cod caught, with total cod weight splitting ties.
+Only Silverware Challenge entrants score in the Points and Weight tables. The Cod Challenge is won by most cod caught; entrants with the same count share the place. Every weighed cod also counts towards biggest fish.
 
 ## Installing the app
 
